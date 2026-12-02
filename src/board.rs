@@ -149,7 +149,7 @@ pub fn draw(shared: &Shared, kind: Kind, systems: &[String]) -> Value {
                 .take(30)
                 .map(|c| {
                     let tg = if c.talkgroup_tag.is_empty() { format!("TG {}", c.talkgroup) } else { format!("{} ({})", c.talkgroup_tag, c.talkgroup) };
-                    let state = if c.recording { "🔴".to_string() } else { format!("👂 {}", c.reason.clone().unwrap_or_default().replace('_', " ")) };
+                    let state = if c.recording { "🔴".to_string() } else { format!("👂 {}", c.reason.map_or("", |r| r.label())) };
                     format!(
                         "{state} **{tg}**{}{} · {} · since <t:{}:R>",
                         if c.emergency { " 🚨" } else { "" },

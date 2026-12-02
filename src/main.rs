@@ -25,8 +25,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use trunk_recorder_plugin::{
-    format, topic, AudioChunk, CallInfo, CallsPage, ConcludedCall, Host, LogLine, Manifest, NoConfig, Outcome, Page, Plugin, Setup, State, Status,
-    TonePatternEvent,
+    format, protocol::Page, AudioChunk, CallInfo, CallsPage, ConcludedCall, Host, Level, LogLine, Manifest, NoConfig, Outcome, Plugin, Setup, State, Status,
+    TonePatternEvent, Topic,
 };
 
 use poise::serenity_prelude as serenity;
@@ -123,14 +123,14 @@ impl Plugin for Discord {
         Manifest {
             name: "Discord".into(),
             subscribe: vec![
-                topic::CALL_START.into(),
-                topic::CALL_UPDATE.into(),
-                topic::CALL_END.into(),
-                topic::CALL_CONCLUDED.into(),
-                topic::STATUS.into(),
-                topic::TONE_PATTERN.into(),
-                topic::AUDIO.into(),
-                topic::LOG.into(),
+                Topic::CallStart,
+                Topic::CallUpdate,
+                Topic::CallEnd,
+                Topic::CallConcluded,
+                Topic::Status,
+                Topic::TonePattern,
+                Topic::Audio,
+                Topic::Log,
             ],
             audio_formats: vec![format::M4A.into()],
             page: Some(Page { title: "Discord".into() }),
@@ -154,7 +154,7 @@ impl Plugin for Discord {
                 index: s.index,
                 id: s.id,
                 short_name: s.short_name.clone(),
-                kind: s.kind.clone(),
+                kind: s.kind,
                 name: s.name.clone(),
                 sites: s.sites.iter().map(|x| trunk_recorder_plugin::SiteInfo { id: x.id, name: x.name.clone(), ..Default::default() }).collect(),
                 ..Default::default()
@@ -338,7 +338,7 @@ impl Plugin for Discord {
                     }
                     r.control_channel_hz = at.control_channel_hz;
                     r.identity = at.identity;
-                    r.protocol = at.protocol.clone();
+                    r.protocol = at.protocol.name().to_string();
                     r.active = sys.active_calls;
                     r.recording = sys.recording;
                     r.push(sys.decode_rate, s.time);
@@ -379,13 +379,13 @@ impl Plugin for Discord {
         if !lines.is_empty() {
             for f in feeds.iter().filter(|f| f.enabled && f.event == Event::Log) {
                 let Some(ch) = f.channel_id() else { continue };
-                let mine: Vec<&LogLine> = lines.iter().filter(|l| f.log_level.takes(&l.level)).collect();
+                let mine: Vec<&LogLine> = lines.iter().filter(|l| f.log_level.takes(l.level)).collect();
                 if mine.is_empty() {
                     continue;
                 }
-                let worst = if mine.iter().any(|l| crate::settings::LogLevel::Error.takes(&l.level)) {
+                let worst = if mine.iter().any(|l| crate::settings::LogLevel::Error.takes(l.level)) {
                     post::RED
-                } else if mine.iter().any(|l| l.level == "warning") {
+                } else if mine.iter().any(|l| l.level == Level::Warning) {
                     0xe0a030
                 } else {
                     post::GRAY

@@ -300,7 +300,7 @@ impl Shared {
 
     /// A line TRP logged: kept for /log (warnings and worse), and for the Log feeds that take it.
     pub fn logged(&self, line: LogLine) {
-        let wants = self.feeds().iter().any(|f| f.enabled && f.event == crate::settings::Event::Log && f.log_level.takes(&line.level));
+        let wants = self.feeds().iter().any(|f| f.enabled && f.event == crate::settings::Event::Log && f.log_level.takes(line.level));
         if wants {
             let mut p = self.log_pending.lock().unwrap();
             // (A burst: the latest are what matter.)
@@ -309,7 +309,7 @@ impl Shared {
             }
             p.push(line.clone());
         }
-        if crate::settings::LogLevel::Warning.takes(&line.level) {
+        if crate::settings::LogLevel::Warning.takes(line.level) {
             let mut l = self.log.lock().unwrap();
             if l.len() >= LOG_KEEP {
                 l.pop_front();

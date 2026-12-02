@@ -9,7 +9,7 @@ use poise::serenity_prelude as serenity;
 use poise::CreateReply;
 use serde_json::json;
 use serenity::{CreateEmbed, CreateEmbedFooter, CreateMessage, Timestamp};
-use trunk_recorder_plugin::{LogLine, SiteIdentity};
+use trunk_recorder_plugin::{Level as LogLineLevel, LogLine, SiteIdentity};
 
 use crate::bot::{Ctx, Error};
 use crate::post::{GRAY, GREEN, RED};
@@ -24,12 +24,12 @@ pub fn log_block(lines: &[&LogLine], max: usize) -> String {
     let mut used = 8;
     for l in lines.iter().rev() {
         let t = chrono::DateTime::from_timestamp(l.time as i64, 0).map(|t| t.with_timezone(&chrono::Local).format("%H:%M:%S").to_string()).unwrap_or_default();
-        let level = match l.level.as_str() {
-            "warning" => "WARN ",
-            "error" => "ERROR",
-            "fatal" => "FATAL",
-            "info" => "info ",
-            other => other,
+        let level = match l.level {
+            LogLineLevel::Warning => "WARN ",
+            LogLineLevel::Error => "ERROR",
+            LogLineLevel::Fatal => "FATAL",
+            LogLineLevel::Info => "info ",
+            other => other.name(),
         };
         // (Backticks would end the block.)
         let line = format!("{t} {level} {}", l.text.replace("```", "'''"));
@@ -135,7 +135,12 @@ pub async fn health(ctx: Ctx<'_>) -> Result<(), Error> {
     let trp = sh.trp.lock().unwrap().clone();
     let hour_ago = chrono::Utc::now().timestamp() as f64 - 3600.0;
     let (warnings, errors) =
-        sh.log.lock().unwrap().iter().filter(|l| l.time >= hour_ago).fold((0, 0), |(w, e), l| if l.level == "warning" { (w + 1, e) } else { (w, e + 1) });
+        sh.log
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|l| l.time >= hour_ago)
+            .fold((0, 0), |(w, e), l| if l.level == LogLineLevel::Warning { (w + 1, e) } else { (w, e + 1) });
     let failures = sh.failures.load(Ordering::Relaxed);
     let last_failure = sh.last_failure.lock().unwrap().clone();
     let color = if lost > 0 || errors > 0 {
@@ -303,7 +308,7 @@ pub async fn log(
         Some(Level::Error) => LogLevel::Error,
         _ => LogLevel::Warning,
     };
-    let lines: Vec<LogLine> = ctx.data().shared.log.lock().unwrap().iter().filter(|l| at_least.takes(&l.level)).cloned().collect();
+    let lines: Vec<LogLine> = ctx.data().shared.log.lock().unwrap().iter().filter(|l| at_least.takes(l.level)).cloned().collect();
     let n = count.unwrap_or(20) as usize;
     let latest: Vec<&LogLine> = lines.iter().rev().take(n).rev().collect();
     let e = if latest.is_empty() {
@@ -365,7 +370,7 @@ mod tests {
 
     #[test]
     fn the_log_block_keeps_the_newest() {
-        let l = |t: f64, text: &str| LogLine { time: t, level: "warning".into(), text: text.into(), ..Default::default() };
+        let l = |t: f64, text: &str| LogLine { time: t, level: LogLineLevel::Warning, text: text.into(), ..Default::default() };
         let lines = [l(1.0, "old"), l(2.0, "newer"), l(3.0, "newest")];
         let refs: Vec<&LogLine> = lines.iter().collect();
         let b = log_block(&refs, 8 + 22 + 21);

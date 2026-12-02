@@ -305,7 +305,7 @@ pub fn start_embed(c: &CallInfo, emergency: bool) -> CreateEmbed {
         e = e.field("Radio", if s.tag.is_empty() { s.unit.to_string() } else { format!("{} ({})", s.tag, s.unit) }, true);
     }
     if !c.recording {
-        e = e.field("Not recorded", c.reason.clone().unwrap_or_else(|| "—".into()).replace('_', " "), true);
+        e = e.field("Not recorded", c.reason.map_or("—", |r| r.label()), true);
     }
     e.footer(footer(&c.short_name, c.talkgroup))
 }

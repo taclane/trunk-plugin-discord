@@ -421,11 +421,7 @@ async fn active(
             if c.encrypted { " 🔒" } else { "" }
         );
         let mut v = format!("{} · {}\n{} s", c.short_name, mhz(c.freq_hz), (now - c.start_time).max(0.0).round());
-        v += &if c.recording {
-            "\n🔴 Recording".to_string()
-        } else {
-            format!("\n👂 Not recorded: {}", c.reason.clone().unwrap_or_default().replace('_', " "))
-        };
+        v += &if c.recording { "\n🔴 Recording".to_string() } else { format!("\n👂 Not recorded: {}", c.reason.map_or("", |r| r.label())) };
         if let Some(s) = c.sources.last() {
             v += &format!("\nRadio {}{}", s.unit, if s.tag.is_empty() { String::new() } else { format!(" ({})", s.tag) });
         }
@@ -493,7 +489,7 @@ async fn systems(ctx: Ctx<'_>) -> Result<(), Error> {
     let rates = sh.rates.lock().unwrap().clone();
     let mut e = CreateEmbed::new().title("Systems").color(RED);
     for s in systems.iter().take(25) {
-        let mut v = s.kind.to_uppercase();
+        let mut v = s.kind.name().to_uppercase();
         if !s.name.is_empty() {
             v = format!("{} · {v}", s.name);
         }

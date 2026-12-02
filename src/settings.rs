@@ -7,6 +7,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use trunk_recorder_plugin::filter::{patterns, TalkgroupFilter};
+use trunk_recorder_plugin::Level;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
@@ -307,13 +308,13 @@ pub enum LogLevel {
 }
 
 impl LogLevel {
-    /// A line TRP logged at `level` (its name: `info`, `warning`, `error`, `fatal`…) is one.
-    pub fn takes(self, level: &str) -> bool {
+    /// A line TRP logged at `level` is one.
+    pub fn takes(self, level: Level) -> bool {
         let rank = match level {
-            "trace" | "debug" => 0,
-            "info" => 1,
-            "warning" => 2,
-            _ => 3,
+            Level::Trace | Level::Debug => 0,
+            Level::Info => 1,
+            Level::Warning => 2,
+            Level::Error | Level::Fatal => 3,
         };
         rank > self as u8
     }
@@ -718,9 +719,9 @@ mod tests {
 
     #[test]
     fn a_log_feed_takes_lines_as_serious_as_it_says() {
-        assert!(LogLevel::Warning.takes("warning") && LogLevel::Warning.takes("error") && LogLevel::Warning.takes("fatal"));
-        assert!(!LogLevel::Warning.takes("info") && LogLevel::Info.takes("info") && !LogLevel::Info.takes("debug"));
-        assert!(!LogLevel::Error.takes("warning") && LogLevel::Error.takes("error"));
+        assert!(LogLevel::Warning.takes(Level::Warning) && LogLevel::Warning.takes(Level::Error) && LogLevel::Warning.takes(Level::Fatal));
+        assert!(!LogLevel::Warning.takes(Level::Info) && LogLevel::Info.takes(Level::Info) && !LogLevel::Info.takes(Level::Debug));
+        assert!(!LogLevel::Error.takes(Level::Warning) && LogLevel::Error.takes(Level::Error));
     }
 
     /// The README's example settings are ones the plugin takes.
