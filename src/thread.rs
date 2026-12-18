@@ -211,6 +211,19 @@ pub fn signal_name(id: &str) -> String {
     id.rsplit_once(':').map_or(id, |(_, n)| n).replace('_', " ")
 }
 
+/// An embed's title holds at most 256 characters, and a tone sequence of twenty tones named by its
+/// frequencies is longer: the header's title is cut to this (leaving room for " again").
+const TITLE_MAX: usize = 240;
+
+/// `s` as it is, or cut to `max` characters with an ellipsis.
+pub fn clip(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        s.to_string()
+    } else {
+        s.chars().take(max.saturating_sub(1)).collect::<String>() + "…"
+    }
+}
+
 /// A tone pattern for a person: "Two-tone 849.6 → 1292.9 Hz (Quick Call II)".
 pub fn describe(p: &TonePattern) -> String {
     let hz = |t: &[f64]| t.iter().map(|f| format!("{f:.1}")).collect::<Vec<_>>().join(" → ") + " Hz";
@@ -521,7 +534,9 @@ pub async fn open(shared: &Shared, http: &serenity::Http, channel: u64, o: Openi
                 Some(t)
             }
             Err(e) => {
-                host.warn(format!("couldn't open a forum post in channel {channel} (it needs Send Messages): {e}"));
+                // (Only a 403 is about permissions: a 400 is Discord refusing what was sent.)
+                let needs = if e.status == 403 { " (it needs View Channel, Create Posts and Embed Links)" } else { "" };
+                host.warn(format!("couldn't open a forum post in channel {channel}{needs}: {e}"));
                 None
             }
         }
@@ -593,7 +608,7 @@ pub async fn tone(shared: &Shared, http: &serenity::Http, tone: &TonePatternEven
         talkgroup: tone.talkgroup,
         tag: tone.alpha_tag.clone(),
         // (A tone not named: what it was.)
-        title: if names.is_empty() { format!("🔔 {text}") } else { format!("🔔 {}", names.join(", ")) },
+        title: clip(&if names.is_empty() { format!("🔔 {text}") } else { format!("🔔 {}", names.join(", ")) }, TITLE_MAX),
         text: format!("**{tg}** on {site}\n{text}{radio}"),
         signal: names.first().cloned().unwrap_or_default(),
         time: tone.time,
@@ -712,6 +727,18 @@ pub async fn button(ctx: &serenity::Context, shared: &Shared, b: &ComponentInter
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tone sequence of twenty tones, named by their frequencies, fits an embed's title.
+    #[test]
+    fn a_long_title_is_cut_to_what_discord_takes() {
+        let long = format!("🔔 Tone sequence {}", (0..40).map(|i| format!("{}.5", 400 + i * 20)).collect::<Vec<_>>().join(" → "));
+        assert!(long.chars().count() > 256);
+        let cut = clip(&long, TITLE_MAX);
+        assert_eq!(cut.chars().count(), TITLE_MAX);
+        assert!(cut.ends_with('…') && long.starts_with(cut.trim_end_matches('…')));
+        assert!(format!("{cut} again").chars().count() <= 256);
+        assert_eq!(clip("🔔 PD PAGE", TITLE_MAX), "🔔 PD PAGE");
+    }
 
     #[test]
     fn threads_time_out() {

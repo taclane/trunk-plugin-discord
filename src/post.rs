@@ -315,7 +315,7 @@ pub fn tone_embed(t: &TonePatternEvent) -> CreateEmbed {
     let names: Vec<String> = t.pattern.signals.iter().map(|s| crate::thread::signal_name(s)).collect();
     let tg = if t.alpha_tag.is_empty() { format!("TG {}", t.talkgroup) } else { format!("{} ({})", t.alpha_tag, t.talkgroup) };
     CreateEmbed::new()
-        .title(format!("🔔 {}", names.join(", ")))
+        .title(crate::thread::clip(&format!("🔔 {}", names.join(", ")), 256))
         .description(format!("**{tg}** on {}\n{}", t.short_name, crate::thread::describe(&t.pattern)))
         .color(RED)
         .timestamp(when(t.time))
