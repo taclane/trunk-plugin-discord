@@ -4,7 +4,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use trunk_recorder_plugin::TonePattern;
+use trunk_recorder_plugin::{PatternKind, TonePattern};
 
 /// A kind of tone, as the call JSON's `tone_patterns` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -98,10 +98,10 @@ pub fn tolerance(hz: f64, from_frame: bool) -> f64 {
 /// A heard tone's kind: its pattern, digit strings told apart by their keypad (`digits` DTMF,
 /// `knox` KNOX).
 pub fn kind(p: &TonePattern) -> &str {
-    if p.pattern == "digits" && p.knox {
+    if p.pattern == PatternKind::Digits && p.knox {
         "knox"
     } else {
-        &p.pattern
+        p.pattern.name()
     }
 }
 
@@ -109,7 +109,7 @@ pub fn kind(p: &TonePattern) -> &str {
 pub fn tone_is(t: &ToneSpec, p: &TonePattern) -> bool {
     // (KNOX digits are the pattern `digits` with `knox`, as TRP has them; `knox` is the same.)
     let knox = t.knox || t.pattern == Pattern::Knox;
-    if t.pattern.name() != p.pattern && t.pattern.name() != kind(p) {
+    if t.pattern.name() != p.pattern.name() && t.pattern.name() != kind(p) {
         return false;
     }
     match t.pattern {
@@ -128,7 +128,12 @@ mod tests {
     use super::*;
 
     fn heard(pattern: &str, tones: &[f64]) -> TonePattern {
-        TonePattern { pattern: pattern.into(), tones: tones.to_vec(), origin: "audio".into(), ..Default::default() }
+        TonePattern {
+            pattern: serde_json::from_value(serde_json::json!(pattern)).unwrap(),
+            tones: tones.to_vec(),
+            origin: "audio".into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -138,7 +143,7 @@ mod tests {
         assert!(!tone_is(&t, &heard("two_tone", &[800.0, 875.0])));
         assert!(!tone_is(&t, &heard("long", &[781.25])));
         let k = ToneSpec { pattern: Pattern::Knox, digits: "072864".into(), ..Default::default() };
-        assert!(tone_is(&k, &TonePattern { pattern: "digits".into(), digits: "072864".into(), knox: true, ..Default::default() }));
-        assert!(!tone_is(&k, &TonePattern { pattern: "digits".into(), digits: "072864".into(), knox: false, ..Default::default() }));
+        assert!(tone_is(&k, &TonePattern { pattern: PatternKind::Digits, digits: "072864".into(), knox: true, ..Default::default() }));
+        assert!(!tone_is(&k, &TonePattern { pattern: PatternKind::Digits, digits: "072864".into(), knox: false, ..Default::default() }));
     }
 }

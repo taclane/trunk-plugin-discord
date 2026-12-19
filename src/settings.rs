@@ -647,7 +647,8 @@ mod tests {
     /// of their kinds.
     #[test]
     fn signals_feeds_take_named_tones_and_tones_feeds_any() {
-        let unnamed = trunk_recorder_plugin::TonePattern { pattern: "two_tone".into(), tones: vec![781.25, 875.0], ..Default::default() };
+        let unnamed =
+            trunk_recorder_plugin::TonePattern { pattern: trunk_recorder_plugin::PatternKind::TwoTone, tones: vec![781.25, 875.0], ..Default::default() };
         let named = trunk_recorder_plugin::TonePattern { signals: vec!["PD_PAGE".into()], ..unnamed.clone() };
         let signals = Feed { event: Event::Signal, ..Default::default() };
         assert!(!signals.picks_tone(&unnamed) && signals.picks_tone(&named));

@@ -2,7 +2,7 @@
 
 A [Trunk Recorder Pro](https://github.com/TrunkRecorder/trunk-recorder-pro) plugin: a Discord bot
 that posts what TRP hears to your server's channels, plays talkgroups live in a voice channel, and
-answers slash commands. It needs Trunk Recorder Pro 0.6.0 or later.
+answers slash commands. It needs Trunk Recorder Pro 0.8.0 or later (plugin API 2).
 
 - **Feeds** post one kind of thing to one channel: recorded calls with their audio, calls as they
   start, emergencies, decode rates, a daily digest, TRP's warnings, control channels lost and

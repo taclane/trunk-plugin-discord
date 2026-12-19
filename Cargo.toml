@@ -1,6 +1,6 @@
 [package]
 name = "discord"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 description = "A Discord bot: posts calls, emergencies and decode rates to channels, and takes slash commands to say what goes where."
 license = "GPL-3.0-or-later"
@@ -9,7 +9,7 @@ authors = ["Taclane"]
 publish = false
 
 [dependencies]
-trunk-recorder-plugin = "0.21.1"
+trunk-recorder-plugin = "0.24.0"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

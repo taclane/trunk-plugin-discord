@@ -227,7 +227,7 @@ pub fn clip(s: &str, max: usize) -> String {
 /// A tone pattern for a person: "Two-tone 849.6 → 1292.9 Hz (Quick Call II)".
 pub fn describe(p: &TonePattern) -> String {
     let hz = |t: &[f64]| t.iter().map(|f| format!("{f:.1}")).collect::<Vec<_>>().join(" → ") + " Hz";
-    let mut s = match p.pattern.as_str() {
+    let mut s = match p.pattern.name() {
         "two_tone" => format!("Two-tone {}", hz(&p.tones)),
         "long" => format!("Long tone {}", hz(&p.tones)),
         "hi_low" => format!("Hi-low {}", hz(&p.tones)),
@@ -794,7 +794,12 @@ mod tests {
 
     #[test]
     fn tones_read_well() {
-        let p = TonePattern { pattern: "two_tone".into(), tones: vec![849.63, 1292.87], format: "Quick Call II".into(), ..Default::default() };
+        let p = TonePattern {
+            pattern: trunk_recorder_plugin::PatternKind::TwoTone,
+            tones: vec![849.63, 1292.87],
+            format: "Quick Call II".into(),
+            ..Default::default()
+        };
         assert_eq!(describe(&p), "Two-tone 849.6 → 1292.9 Hz (Quick Call II)");
     }
 

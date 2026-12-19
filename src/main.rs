@@ -25,7 +25,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use trunk_recorder_plugin::{
-    format, protocol::Page, AudioChunk, CallInfo, CallsPage, ConcludedCall, Host, Level, LogLine, Manifest, NoConfig, Outcome, Plugin, Setup, State, Status,
+    format, protocol::Page, AudioChunk, CallInfo, CallsPage, ConcludedCall, Host, Level, LogLine, Manifest, NoConfig, Plugin, Report, Setup, State, Status,
     TonePatternEvent, Topic,
 };
 
@@ -286,7 +286,7 @@ impl Plugin for Discord {
         }
     }
 
-    fn call_concluded(&mut self, c: ConcludedCall) {
+    fn call_concluded(&mut self, c: ConcludedCall) -> Report {
         self.shared.heard();
         let r = &c.call;
         self.shared.digest.call(&r.short_name, r.talkgroup, &r.talkgroup_tag, r.call_length, r.emergency);
@@ -304,10 +304,10 @@ impl Plugin for Discord {
         // (Without a bot, nothing is posted: the call isn't held for it.)
         if (to.is_empty() && !threads) || self.shared.posts.lock().unwrap().is_none() {
             let why = if to.is_empty() && !threads { "no feed takes it" } else { "the bot isn't logged in" };
-            self.shared.host.call_result(&c.path, Outcome::Skipped, why, "");
-            return;
+            return Report::skipped(why);
         }
         self.shared.post(Post::Call { call: Box::new(c), to });
+        Report::Later
     }
 
     fn log_line(&mut self, l: LogLine) {
@@ -433,7 +433,7 @@ mod tests {
     use super::*;
     use serde_json::json;
     use trunk_recorder_plugin::testing;
-    use trunk_recorder_plugin::{CallRecord, HostMessage, PluginMessage};
+    use trunk_recorder_plugin::{CallRecord, HostMessage, Outcome, PluginMessage};
 
     fn concluded(tg: u32) -> HostMessage {
         HostMessage::CallConcluded(ConcludedCall {
